@@ -52,6 +52,60 @@ so search for the date both ways before concluding a week is missing.
   are updated by their owners during the week. **Do not clear them without
   asking.** Carrying over someone's unposted win is better than deleting it.
 
+## The 3-month resource schedule (slides after "07 3-month resource schedule")
+
+Three slides, one picture each: **the W/C week's own month from that week on**
+(often a single week, as a strip), then the next two months in full. They used to
+be screen grabs of Teamwork's calendar. Orbit now draws them from the same data,
+so nobody has to open Teamwork:
+
+1. **Get the milestones** with the Teamwork connector: `twprojects-list_tags`
+   (item_type MILESTONE) to find the id of the **Resource Schedule** tag (91378
+   on 26 Nov 2026), then `twprojects-list_milestones` with that `tag_ids`,
+   `due_after` = the W/C Monday, `due_before` = the last day of the third month,
+   `page_size` 300. Look up each `project` id (`twprojects-get_project`) and each
+   responsible party (`get_user` for a person, shown as "Charlotte N.";
+   `get_team` for a team, shown by name).
+2. **Write them to JSON**: `{"items": [{"date", "title" (the milestone name),
+   "project" (project name), "responsible", "tags" (tag names)}]}`.
+3. **Draw them**: `circle status-schedule <json> --from <W/C Monday> --out <dir>`.
+   It prints each PNG with the slide title it belongs under. It uses Orbit's own
+   browser to draw them, so no sign-in is involved.
+4. **Look at every PNG** before using it. Compare against last week's slides:
+   anything that vanished should be a real change in Teamwork (say what, e.g.
+   "CCEP422 on 28 Dec is no longer tagged Resource Schedule"), not a gap in the
+   fetch.
+5. **Swap them in**: `circle deck-swap-image <deck> --slide N --image "<picture
+   name from deck-text>" --with <png> --fit -o <out>`. `--fit` resizes the frame
+   to the calendar (no cropping), under the title and clear of the footer.
+   Update a slide title with `deck-replace` only if its month changed.
+
+## Thought of the Week (last slide)
+
+Fill it **only if the slide is empty** (just the title). If someone has already
+put a picture or text on it, it is theirs: leave it and say so.
+
+1. **Find a real quote**: philosophical, upbeat and positive, short enough to
+   read across a room (under about 25 words), and fitting the season or the
+   week if one comes to mind. Check the wording and attribution online, against
+   the original source or Wikiquote, because quote sites misattribute freely.
+   If the attribution cannot be confirmed, pick another. No swearing, nothing
+   political or religious, nothing a client could take badly.
+2. **Avoid repeats**: `~/.circle/status-thoughts.txt` lists the ones used, one a
+   line with the date. Add yours once the deck is uploaded.
+3. **Make the picture with Nano Banana** (`circle img-gen`, see
+   `image-generation`): a scene that carries the quote's idea, `--aspect 3:2
+   --size 2K`, and say **no text, no words, no letters** in the prompt, with
+   calm space in the lower third for the quote.
+4. **Set the quote over it**: `circle status-quote --image <bg> --quote "<text>"
+   --by "<author>" --out card.png`. The words are set by Orbit, not the image
+   model, so they are spelled exactly. Look at the card.
+5. **Put it on the slide**: `circle deck-add-image <deck> --slide N --with
+   card.png --name "Thought of the week" -o <out>`.
+
+**Show the user the quote, its source and the card before uploading.** Then
+render the changed slides (`deck-pick` + `deck-render`) and look at them.
+
 ## Tooling
 
 The deck is edited and uploaded through Orbit's own SharePoint sign-in, because

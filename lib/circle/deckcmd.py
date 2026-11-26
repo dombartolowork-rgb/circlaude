@@ -512,6 +512,24 @@ def _cover_crop(img_w, img_h, frame_w, frame_h):
     return (0, int(cut * 100000), 0, int(cut * 100000))
 
 
+def _slide_size(pkg):
+    m = re.search(r'<p:sldSz\b[^>]*cx="(\d+)"[^>]*cy="(\d+)"', pkg.text("ppt/presentation.xml"))
+    return (int(m.group(1)), int(m.group(2))) if m else (12192000, 6858000)
+
+
+def _fit_box(iw, ih, bx, by, bw, bh):
+    """The largest (x, y, w, h) with the image's aspect inside a box, centred."""
+    w, h = bw, int(bw * ih / iw)
+    if h > bh:
+        h, w = bh, int(bh * iw / ih)
+    return bx + (bw - w) // 2, by + (bh - h) // 2, w, h
+
+
+def _set_xfrm(pic, x, y, w, h):
+    pic = re.sub(r'<a:off x="\d+" y="\d+"\s*/>', '<a:off x="%d" y="%d"/>' % (x, y), pic, count=1)
+    return re.sub(r'<a:ext cx="\d+" cy="\d+"\s*/>', '<a:ext cx="%d" cy="%d"/>' % (w, h), pic, count=1)
+
+
 def cmd_swap_image(a):
     pkg = Pkg(a.deck)
     _, _, part = _slide_no(pkg, a.slide)
@@ -555,7 +573,19 @@ def cmd_swap_image(a):
     pic = p["xml"]
     new_pic = pic.replace(f'r:embed="{p["rid"]}"', f'r:embed="{rid}"', 1)
     new_pic = re.sub(r"<a:srcRect\b[^>]*/>|<a:srcRect\b[^>]*>.*?</a:srcRect>", "", new_pic, flags=re.S)
-    crop = None if a.stretch else _cover_crop(iw, ih, p["cx"], p["cy"])
+    crop = None if (a.stretch or a.fit) else _cover_crop(iw, ih, p["cx"], p["cy"])
+    if a.fit:
+        off = re.search(r'<a:off x="(\d+)" y="(\d+)"', new_pic)
+        if not off:
+            raise DeckError("That picture has no position of its own to fit from.")
+        sw, sh = _slide_size(pkg)
+        # Just under the title, clear of the logo and page number in the footer.
+        top = min(int(off.group(2)), int(sh * 0.09))
+        bottom = int(sh * 0.86)
+        new_pic = _set_xfrm(new_pic, *_fit_box(iw, ih, 0, top, sw, bottom - top))
+        # _fit_box centres vertically; a short strip belongs right under the title.
+        new_pic = re.sub(r'<a:off x="(\d+)" y="\d+"', lambda m: '<a:off x="%s" y="%d"'
+                             % (m.group(1), top), new_pic, count=1)
     if crop:
         new_pic = re.sub(r"(<a:blip\b.*?(?:/>|</a:blip>))",
                          lambda m: m.group(1) + '<a:srcRect l="%d" t="%d" r="%d" b="%d"/>' % crop,
@@ -565,8 +595,53 @@ def cmd_swap_image(a):
     _gc(pkg)
     out = _check_out(a)
     pkg.save(out)
-    note = " (cropped to fill the frame, centred)" if crop else ""
+    note = (" (cropped to fill the frame, centred)" if crop else
+            " (frame resized to the picture, below the title and clear of the footer)" if a.fit else "")
     print(f"Swapped \"{p['name']}\" on slide {a.slide}{note}: {out}")
+
+
+def cmd_add_image(a):
+    """Put a picture on a slide that has none, fitted and centred in a box given as
+    percentages of the slide (default: the area below a title)."""
+    pkg = Pkg(a.deck)
+    _, _, part = _slide_no(pkg, a.slide)
+    with open(a.with_, "rb") as f:
+        data = f.read()
+    ext = "png" if data[:8] == b"\x89PNG\r\n\x1a\n" else "jpeg" if data[:2] == b"\xff\xd8" else None
+    if not ext:
+        raise DeckError("The picture must be a PNG or a JPEG.")
+    iw, ih = image_size(data)
+    try:
+        bx, by, bw, bh = [float(v) for v in a.box.split(",")]
+    except ValueError:
+        raise DeckError("--box is left,top,width,height in percent of the slide, e.g. 15,20,70,72")
+    sw, sh = _slide_size(pkg)
+    x, y, w, h = _fit_box(iw, ih, int(sw * bx / 100), int(sh * by / 100),
+                          int(sw * bw / 100), int(sh * bh / 100))
+    newpart = pkg.free_name(f"ppt/media/image1.{ext}")
+    pkg.put(newpart, data)
+    pkg.ensure_default(ext, "image/png" if ext == "png" else "image/jpeg")
+    rels = pkg.rels(part)
+    ids = {r["Id"] for r in rels}
+    n = 1
+    while f"rId{n}" in ids:
+        n += 1
+    rid = f"rId{n}"
+    rels.append({"Id": rid, "Type": R_NS + "/image", "Target": pkg.relative(part, newpart)})
+    pkg.set_rels(part, rels)
+    xml = pkg.text(part)
+    used = [int(v) for v in re.findall(r'<p:cNvPr\b[^>]*\bid="(\d+)"', xml)]
+    cid = max(used + [1]) + 1
+    name = html.escape(a.name)
+    pic = (f'<p:pic><p:nvPicPr><p:cNvPr id="{cid}" name="{name}"/><p:cNvPicPr>'
+           '<a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>'
+           f'<p:blipFill><a:blip r:embed="{rid}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>'
+           f'<p:spPr><a:xfrm><a:off x="{x}" y="{y}"/><a:ext cx="{w}" cy="{h}"/></a:xfrm>'
+           '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>')
+    pkg.put(part, xml.replace("</p:spTree>", pic + "</p:spTree>", 1))
+    out = _check_out(a)
+    pkg.save(out)
+    print(f"Added \"{a.name}\" to slide {a.slide}: {out}")
 
 
 # ---------------------------------------------------------------- inserting
@@ -999,12 +1074,24 @@ def register(sub):
     p.add_argument("-o", "--out", required=True)
     p.set_defaults(func=_run(cmd_replace))
 
+    p = sub.add_parser("deck-add-image", help="put a picture on a slide that has none, fitted and centred")
+    p.add_argument("deck")
+    p.add_argument("--slide", type=int, required=True)
+    p.add_argument("--with", dest="with_", required=True, help="the PNG or JPEG")
+    p.add_argument("--box", default="10,20,80,74",
+                   help="left,top,width,height in percent of the slide (default 10,20,80,74)")
+    p.add_argument("--name", default="Picture", help="the picture's name on the slide")
+    p.add_argument("-o", "--out", required=True)
+    p.set_defaults(func=_run(cmd_add_image))
+
     p = sub.add_parser("deck-swap-image", help="replace a picture, cropped to fill its frame")
     p.add_argument("deck")
     p.add_argument("--slide", type=int, required=True)
     p.add_argument("--image", required=True, help="picture name or media file name, from deck-text")
     p.add_argument("--with", dest="with_", required=True, help="the new PNG or JPEG")
     p.add_argument("--stretch", action="store_true", help="don't crop, stretch to the frame")
+    p.add_argument("--fit", action="store_true", help="don't crop: resize the frame to the new "
+                   "picture, as wide as the slide allows below where the old one started")
     p.add_argument("-o", "--out", required=True)
     p.set_defaults(func=_run(cmd_swap_image))
 

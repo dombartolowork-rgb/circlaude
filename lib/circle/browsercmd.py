@@ -394,15 +394,30 @@ def cmd_key(a):
         tab.close()
 
 
+def shot(tab, out, css=None, scale=1):
+    """Screenshot a page, or just the element matching css, to a PNG."""
+    kw = {"format": "png", "captureBeyondViewport": True}
+    if css:
+        box = tab.eval("(() => { const e = document.querySelector(%s); if (!e) return null;"
+                       " const r = e.getBoundingClientRect(); return {x: r.left + scrollX,"
+                       " y: r.top + scrollY, w: r.width, h: r.height}; })()" % json.dumps(css))
+        if not box:
+            raise SystemExit("Nothing on the page matches %r." % css)
+        kw["clip"] = {"x": box["x"], "y": box["y"], "width": box["w"], "height": box["h"],
+                      "scale": scale}
+    r = tab.call("Page.captureScreenshot", **kw)
+    with open(out, "wb") as f:
+        f.write(base64.b64decode(r["data"]))
+    return out
+
+
 def cmd_shot(a):
     tab = Tab(find_tab(a.tab))
     try:
-        r = tab.call("Page.captureScreenshot", format="png")
+        print(shot(tab, a.out, a.css, a.scale))
     finally:
         tab.close()
-    with open(a.out, "wb") as f:
-        f.write(base64.b64decode(r["data"]))
-    print(a.out)
+
 
 
 def cmd_upload(a):
@@ -499,6 +514,8 @@ def register(sub):
 
     p = sub.add_parser("browser-shot", help="screenshot the open page to a PNG")
     p.add_argument("out")
+    p.add_argument("--css", help="only the element matching this selector")
+    p.add_argument("--scale", type=float, default=1, help="pixel scale for --css shots (2 = sharper)")
     p.add_argument("--tab", help="pick the page whose address contains this")
     p.set_defaults(func=cmd_shot)
 

@@ -30,7 +30,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "lib"))
 
-from circle import (blendercmd, braindumpcmd, browsercmd, calcmd, claudeactivity, clientcopycmd, deckcmd, doccmd, graph, handovercmd, imagecmd, reviewcmd,  # noqa: E402
+from circle import (blendercmd, braindumpcmd, browsercmd, calcmd, statuscmd, claudeactivity, clientcopycmd, deckcmd, doccmd, graph, handovercmd, imagecmd, reviewcmd,  # noqa: E402
                     teamwork, trackercmd, videocmd, vimeocmd, wacmd, ytcmd)
 
 
@@ -99,6 +99,7 @@ def main():
     claudeactivity.register(sub)
     doccmd.register(sub)
     calcmd.register(sub)
+    statuscmd.register(sub)
 
     args = parser.parse_args()
     try:
