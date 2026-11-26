@@ -61,7 +61,9 @@ everything in at an impossible size.
 
 ## 4. Put it in the diary
 
-One `outlook_create_event` per block:
+One event per block: `outlook_create_event` if the connector has it, otherwise
+`circle event ... --create` with **no** `--attendees` (see `circle-email`, "When
+the connector cannot create events", including how to switch it on):
 
 - **No attendees, ever, unless the user names people.** These are the user's
   own blocks, not meetings. With no attendees, nothing is sent to anyone.

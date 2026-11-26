@@ -37,7 +37,9 @@ upload files over 1MB (the status deck). Orbit's own sign-in asks for
 `Files.ReadWrite.All`, `Sites.Read.All` and `User.Read` only, through the app in
 `~/.circle/config.json`. **Until Circle's own app registration exists it falls
 back to Microsoft's Office client, which cannot take named scopes (AADSTS65002),
-so on that client it asks for `.default` and gets its full set, mail included.** Never use this sign-in for mail even so.
+so on that client it asks for `.default` and gets its full set, mail included.** Never use this sign-in for mail even so. The one opt-in exception is calendar
+events (`circle graph-enable calendar`, then `circle event`), because the
+connector cannot create them; invites still go through the send guard.
 
 ## Sending is gated by a hook
 

@@ -23,6 +23,12 @@ from circle import graph
 status, headers, data = graph.call("GET", "/me/drive/root")
 ```
 
+**Calendar events** are an opt-in on the same sign-in, because the connector can
+read the calendar but not create events: `circle graph-enable calendar`, then
+`circle event` (preview unless `--create`). Anyone can switch it on themselves.
+On the Office client fallback the token already carries Calendars.ReadWrite; with
+a Circle app registration, enabling it adds that scope at the next `circle login`.
+
 Excel writes need a **persisted workbook session** (`createSession` with
 `persistChanges: true`, then the `workbook-session-id` header). A sessionless
 PATCH returns 200 and silently does not stick. Files over 4 MB need an upload

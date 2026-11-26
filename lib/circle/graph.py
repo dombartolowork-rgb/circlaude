@@ -60,6 +60,10 @@ TENANT = os.environ.get("CIRCLE_TENANT") or _CFG.get("tenant") or "organizations
 NARROW_SCOPE = ("https://graph.microsoft.com/Files.ReadWrite.All "
                 "https://graph.microsoft.com/Sites.Read.All "
                 "https://graph.microsoft.com/User.Read offline_access")
+# Opt-in extras (`circle graph-enable calendar`) widen the narrow set. The Office
+# client's .default already includes them.
+if "calendar" in (_CFG.get("graph_features") or []):
+    NARROW_SCOPE = "https://graph.microsoft.com/Calendars.ReadWrite " + NARROW_SCOPE
 SCOPE = ("https://graph.microsoft.com/.default offline_access"
          if CLIENT_ID == OFFICE_CLIENT_ID else NARROW_SCOPE)
 AUTH_BASE = f"https://login.microsoftonline.com/{TENANT}/oauth2/v2.0"

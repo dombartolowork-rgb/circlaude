@@ -101,7 +101,7 @@ everyone in.
 | See a day or week | `outlook_calendar_search` with `query: "*"`, `afterDateTime`, `beforeDateTime` |
 | Full details of an event | `read_resource` with its `calendar:///events/<id>` URI |
 | When are several people free | `outlook_find_available_time` or `find_meeting_availability` (inputs in UTC) |
-| Book a meeting | `outlook_create_event`, with `isOnlineMeeting: true` for Teams |
+| Book a meeting | `outlook_create_event` if the connector offers it; otherwise `circle event` (below) |
 
 Event times come back as a wall-clock time **with** a time zone. Quote them as
 given, and never re-read one as UTC. Availability inputs must be UTC: during
@@ -109,6 +109,31 @@ British Summer Time, 3pm in Reading is `14:00:00Z`.
 
 **Creating an event with attendees sends the invitations immediately**, so treat
 it like sending an email: show the user the title, time and attendee list first.
+
+### When the connector cannot create events
+
+The Microsoft 365 connector often has **no `outlook_create_event` tool** (check
+your tool list rather than assuming). Then use Orbit's own sign-in:
+
+```bash
+circle event --subject "SUB135 edit review" --start 2026-11-27T10:00 \
+  --end 2026-11-27T10:30 --attendees ella.bell@circleagency.co.uk --teams
+```
+
+Without `--create` it only previews. Show the preview, and add `--create` on
+their go; with attendees Orbit's guard asks them to confirm again before the
+invite goes. Times are UK local. Addresses go comma-separated in one
+`--attendees`; look each one up, never guess.
+
+It is an **opt-in extra**. If it says it is not switched on, the user can do
+it themselves, there and then; **do not refer them to Dom or IT**:
+
+> Sending invites needs one optional extra switched on. Shall I turn it on?
+> It may ask you for a quick Microsoft sign-in code.
+
+On a yes: `circle graph-enable calendar`. If that says a sign-in is needed,
+follow `reference/sharepoint-signin.md` for `circle login` (it is the same
+sign-in), then run the event again. `circle graph-disable calendar` turns it off.
 
 ## Directory
 

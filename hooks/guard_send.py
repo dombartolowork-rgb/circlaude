@@ -36,6 +36,8 @@ WHATSAPP_UNLINK_PATTERNS = [
 ]
 
 SEND_PATTERNS = [
+    # a calendar event that invites people (a private block with no attendees passes)
+    r"circle(\.cmd)?\s+event\b(?=[^|;&]*--create)(?=[^|;&]*--attendees[=\s]+\S)",
     r"circle(\.cmd)?\s+[^|;&]*--send-now",   # gated sends being un-gated
     r"circle(\.cmd)?\s+send-draft\b",        # sending an existing draft
     r"/me/sendMail",                          # raw Graph send, e.g. via python
@@ -98,8 +100,8 @@ def main():
         reason = ("This unlinks WhatsApp from this laptop and deletes its copy of your "
                   "messages. Approve only if that is what you want.")
     elif any(re.search(p, command) for p in SEND_PATTERNS):
-        reason = ("This command sends email from your account. Check the draft "
-                  "text is what you want before approving.")
+        reason = ("This sends email or a meeting invite from your account. Check the "
+                  "wording, time and recipients before approving.")
     else:
         return
     print(json.dumps({

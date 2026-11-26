@@ -11,6 +11,9 @@ into text and drops sheets from big workbooks):
 - saving a handover or a cut review to SharePoint (`handover-upload`,
   `vid-review` uploads)
 
+- creating calendar events and sending invites (`circle event`), once they have
+  opted in with `circle graph-enable calendar`
+
 Onboarding no longer asks for it. Ask the first time one of these is needed.
 
 ## How to tell
