@@ -87,10 +87,37 @@ Only needed when the job exists in the tracker but not in Teamwork, which is
 why `circle tw-log` reports NO PROJECT MATCH. A code only resolves if an
 **active** Teamwork project's name contains it.
 
-`POST /projects.json` with
-`{"project": {"name": "<CODE> - <Job Name>", "company-id": <client company id>, "category-id": 24893}}`
-(24893 = Campaign Library). Then confirm it resolves with
-`circle tw-projects "<CODE>"` before logging time against it.
+**Always create it from Circle's Teamwork template, never blank.** The template
+is **PROJECT TEMPLATE (id 360449)**: about 70 tasks in tasklists for Project
+Briefing, RTB, Finance (Budget build, Invoice client, Raising Supplier PO's),
+General project tasks (Meetings, Client & Supplier Comms, Opening a new
+project, Project Kick Off Call), Studio, Production, Project deliverables,
+Staffing & Training, Locations/venues, Content/Digital and LIVE PROJECT DATES.
+Timesheets log to those tasks, so a blank project leaves nobody anything to log
+against.
+
+With the Teamwork connector:
+
+```
+twprojects-clone_project(id=360449, new_from_template=true,
+                         name="<CODE> - <Job Name>", company_id=<client company id>)
+```
+
+It keeps the template's category (24893, Campaign Library) and billable
+setting. Check `twprojects-list_project_templates` first if
+360449 ever fails: the template is looked after by client services and may be
+replaced. Other templates exist (Content Specific, Response to Brief, Deliveries,
+Training) but PROJECT TEMPLATE is the one to use unless the user names another.
+
+Then confirm it resolves (`twprojects-list_projects` with `search_term` = the
+code) before anyone logs time against it, and tell the user the two things the
+template asks of whoever opens the job:
+
+- **Add the project code to the milestone** in LIVE PROJECT DATES, or the go-live
+  date will not show in the resource schedule.
+- **Hold the Project Kick Off call**, where client services trim the tasks that
+  do not apply and add the job's own studio, production, staffing and
+  content tasks. Orbit does not delete template tasks.
 
 **Only create projects for clients whose account the user actually works
 on.** Creating a job in another team's client space is theirs to do; it has

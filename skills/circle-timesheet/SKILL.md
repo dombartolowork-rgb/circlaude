@@ -28,7 +28,10 @@ project. The user's identity comes from their own Teamwork connector sign-in
 **Read `~/.circle/timesheet-policy.md` before planning anything.** It is this
 user's timesheet profile, and holds their own settled calls:
 
-- usual start and finish, and lunch
+- usual start and finish, and lunch (and whether lunch is logged as an entry)
+- the default period when they just say "do my timesheet" (yesterday, this week),
+  and whether Mondays cover the weekend
+- whether personal OneDrive files count as document time
 - calendar items to ignore (holds, reminders, focus blocks, all-day notes)
 - their project list: code, Teamwork project id, billable or not, the tasks they
   normally use
@@ -78,7 +81,23 @@ Skip any day that already has time on it unless they ask for a top-up.
   job from its prompts, not the session title, because one session often covers
   several jobs. This is often the only trace of desk work: a budget built, an
   edit reviewed, a brief written, an email drafted then sent from their phone.
-- **Teamwork activity** of their own: tasks completed, comments, files.
+- **Document editing sessions**, from SharePoint and OneDrive version history:
+
+  ```bash
+  circle doc-sessions --from 2026-11-23 --to 2026-11-27
+  ```
+
+  Each session is one file, first save to last save (a gap over 45 minutes
+  starts a new one, a lone save is 5 minutes), in UK time, with the job code
+  read from the folder path. This is the budget, deck or tracker work that
+  leaves no trace in the calendar or Sent Items. It needs Orbit's SharePoint
+  sign-in (`reference/sharepoint-signin.md`); if they are not signed in, skip
+  it and say once that signing in would pick up document time, rather than
+  stopping. Add `--skip-onedrive` if their profile says so.
+- **Teams messages they sent** (`chat_message_search`, sender themselves, the
+  period): topics only, counted like emails.
+- **Teamwork activity** of their own (`twprojects-list_activities`): tasks
+  created or completed, comments, budgets, milestones.
 
 **Count each source as only one thing.**
 
@@ -89,16 +108,31 @@ Skip any day that already has time on it unless they ask for a top-up.
   meeting wins where the two overlap. Two windows open at once count once. A
   block under 15 minutes is still work: add it to that job's total for the day
   rather than dropping it.
+- **Document sessions** get their clock time too. Same job overlapping (two
+  versions of one budget open at once): merge them. Two different jobs
+  overlapping: the one that started first keeps the time. Meetings and Claude
+  blocks for the same job win where they overlap.
 - **Emails** count 10 minutes per distinct topic, placed in free gaps in their
-  working hours, and only where no Claude block or meeting already covers that
-  job at that time.
-- **Teamwork actions** count 10 minutes per distinct item.
+  working hours, and only where no Claude block, document session or meeting
+  already covers that job at that time. No 10-minute gap left: 5, then 2, then
+  after their finish time. Several emails in one thread that day are one topic.
+- **Teamwork actions** count 10 minutes per distinct item. A template-generated
+  project, or a batch created within a few minutes, is one item.
 - **Never estimate time from how many emails or prompts there were.** Durations
   come from calendar times, Claude block times, or what they tell you.
 - **Round each project's total for the day** to the nearest 15 minutes (under
   7.5 is dropped), then split it across tasks in 15-minute units.
 - **Place entries** so they do not overlap lunch or each other, in UK local
   time.
+
+**Calendar checks.** Ask only where the answer changes what gets logged:
+
+- a tentative meeting, or two that clash
+- an invite that says it "may run over"
+- a "Hold" placeholder
+- a meeting organised by someone who was on leave that day
+- annual leave already logged on a day the evidence shows they worked (never
+  change or delete an existing entry without their explicit go)
 
 **3. Sort events into billable client work vs internal**, using the rules
 below and their policy file.
@@ -146,9 +180,16 @@ on what the work was, so they can check the task fits. Then the day total and
 the billable split. `circle tw-log <file>` prints this as a dry run by default,
 with resolved project and task names; with the connector, build it by hand.
 
-Under the tables, a numbered list of **only** the questions they need to answer
-(uncertain codes or tasks, tentative meetings, clashes, unexplained blocks),
-each with your suggestion. End with: "Reply with any changes. When you're
+Under the tables:
+
+- **Unaccounted gaps**: each gap between their start and finish time that
+  nothing covers, with its times and minutes, so they can say what it was. They
+  assign that time; never fill it yourself.
+- A numbered list of **only** the questions they need to answer (uncertain
+  codes or tasks, tentative meetings, clashes, unexplained blocks), each with
+  your suggestion. **Keep it short.** Anything you can reasonably decide, decide,
+  and mark the line ⚑ in the table so they can spot it. Ten questions a day
+  makes the timesheet slower than doing it by hand, which defeats the point. End with: "Reply with any changes. When you're
 happy, reply **Final Draft Approved for logging** to log these entries."
 
 If they correct anything, show the whole updated draft again.
