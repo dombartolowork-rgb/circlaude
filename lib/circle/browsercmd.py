@@ -3,6 +3,10 @@ clean profile, with a debug port on this machine only.
 
     circle browser-open <url>        start it if needed and open the page
     circle browser-eval "<js>"       run JavaScript in the open page, print the result
+    circle browser-click "<text>"    click the visible element with that text, as a real click
+    circle browser-type "<text>"     type into whatever has focus, as real keystrokes
+    circle browser-key <key>         press Enter, Tab, Escape, ArrowDown, ArrowUp or Backspace
+    circle browser-shot <file.png>   screenshot the open page
     circle browser-close [--wipe]    shut it, and with --wipe forget every sign-in
     circle fathom-share <link|id>    the public fathom.video/share/ link for a call
 
@@ -290,6 +294,115 @@ def fathom_share(arg, wait=300, quiet=False):
     finally:
         tab.close()
 
+# ---------------------------------------------------------------- finance guard
+
+# Orbit fills finance forms but never commits them: the person checks the work and
+# clicks Save, Submit or Approve themselves. Enforced here, not just in a skill.
+GUARDED_HOSTS = ("xero.com",)
+COMMIT_RE = re.compile(r"\b(save|submit|approve|authori[sz]e|send|email|mark as|delete|void|pay)\b", re.I)
+
+
+def _guarded(tab_info):
+    host = urllib.parse.urlparse(tab_info.get("url", "")).hostname or ""
+    return any(host == h or host.endswith("." + h) for h in GUARDED_HOSTS)
+
+
+def _refuse(what):
+    raise SystemExit("Refused: %s on a finance site. Orbit fills the form; the person "
+                     "checks it and clicks Save, Submit or Approve themselves." % what)
+
+
+# ---------------------------------------------------------------- real input
+
+KEYS = {"Enter": (13, "\r"), "Tab": (9, ""), "Escape": (27, ""), "Backspace": (8, ""),
+        "ArrowDown": (40, ""), "ArrowUp": (38, "")}
+
+# The centre of the smallest visible element whose own text matches, plus its text.
+LOCATE_JS = r"""((want, exact, css) => {
+  const norm = s => (s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const w = norm(want);
+  const label = e => e.innerText || e.value || e.getAttribute('aria-label') || e.placeholder || e.title || '';
+  const vis = e => { const r = e.getBoundingClientRect(); const st = getComputedStyle(e);
+    return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none'; };
+  let best = null;
+  for (const e of document.querySelectorAll(css || 'body *')) {
+    const t = norm(label(e));
+    if (!vis(e) || (!css && (!t || !(exact ? t === w : t.startsWith(w))))) continue;
+    if (css && w && !t.includes(w)) continue;
+    const r = e.getBoundingClientRect();
+    if (!best || r.width * r.height < best.a) best = {a: r.width * r.height, e, r};
+  }
+  if (!best) return null;
+  best.e.scrollIntoView({block: 'center'});
+  const r = best.e.getBoundingClientRect();
+  return {x: r.left + r.width / 2, y: r.top + r.height / 2,
+          text: label(best.e).trim().slice(0, 80)};
+})"""
+
+
+def cmd_click(a):
+    info = find_tab(a.tab)
+    tab = Tab(info)
+    try:
+        hit = tab.eval("%s(%s, %s, %s)" % (LOCATE_JS, json.dumps(a.text or ""),
+                                           "true" if a.exact else "false", json.dumps(a.css)))
+        if not hit:
+            raise SystemExit("Nothing visible on the page matches %r%s." % (
+                a.text or "", " in " + a.css if a.css else ""))
+        if _guarded(info) and COMMIT_RE.search(hit["text"]):
+            _refuse("clicking %r" % hit["text"])
+        for t in ("mouseMoved", "mousePressed", "mouseReleased"):
+            tab.call("Input.dispatchMouseEvent", type=t, x=hit["x"], y=hit["y"],
+                     button="left", clickCount=1)
+        print("Clicked %r." % hit["text"])
+    finally:
+        tab.close()
+
+
+def cmd_type(a):
+    tab = Tab(find_tab(a.tab))
+    try:
+        if not tab.eval("(() => { const e = document.activeElement; return !!e && "
+                        "(/^(INPUT|TEXTAREA)$/.test(e.tagName) || e.isContentEditable); })()"):
+            raise SystemExit("No text field has focus. Click the field first (browser-click).")
+        if a.clear:
+            tab.eval("(() => { const e = document.activeElement; if (e && e.select) e.select(); })()")
+            tab.call("Input.dispatchKeyEvent", type="keyDown", key="Backspace", windowsVirtualKeyCode=8)
+            tab.call("Input.dispatchKeyEvent", type="keyUp", key="Backspace", windowsVirtualKeyCode=8)
+        for ch in a.text:
+            tab.call("Input.insertText", text=ch)
+            time.sleep(0.03)
+        print(json.dumps(tab.eval("(() => { const e = document.activeElement;"
+                                  " return e ? (e.value ?? e.innerText ?? '') : null; })()")))
+    finally:
+        tab.close()
+
+
+def cmd_key(a):
+    info = find_tab(a.tab)
+    if a.key == "Enter" and _guarded(info):
+        _refuse("pressing Enter")   # Enter can submit a form
+    code, text = KEYS[a.key]
+    tab = Tab(info)
+    try:
+        kw = {"key": a.key, "code": a.key, "windowsVirtualKeyCode": code}
+        tab.call("Input.dispatchKeyEvent", type="keyDown", text=text, **kw) if text else \
+            tab.call("Input.dispatchKeyEvent", type="keyDown", **kw)
+        tab.call("Input.dispatchKeyEvent", type="keyUp", **kw)
+    finally:
+        tab.close()
+
+
+def cmd_shot(a):
+    tab = Tab(find_tab(a.tab))
+    try:
+        r = tab.call("Page.captureScreenshot", format="png")
+    finally:
+        tab.close()
+    with open(a.out, "wb") as f:
+        f.write(base64.b64decode(r["data"]))
+    print(a.out)
+
 
 # ---------------------------------------------------------------- commands
 
@@ -300,7 +413,11 @@ def cmd_open(a):
 
 def cmd_eval(a):
     js = sys.stdin.read() if a.js == "-" else a.js
-    tab = Tab(find_tab(a.tab))
+    info = find_tab(a.tab)
+    if _guarded(info) and re.search(r"\.click\(|dispatchEvent|requestSubmit|\.submit\(", js) \
+            and COMMIT_RE.search(js):
+        _refuse("a script that clicks or submits")
+    tab = Tab(info)
     try:
         v = tab.eval(js)
     finally:
@@ -341,6 +458,31 @@ def register(sub):
     p.add_argument("js", help="the script, or - to read it from standard input")
     p.add_argument("--tab", help="pick the page whose address contains this")
     p.set_defaults(func=cmd_eval)
+
+    p = sub.add_parser("browser-click", help="click the visible element with this text (a real click)")
+    p.add_argument("text", nargs="?", default="",
+                   help="its text, value, label or placeholder (start of it unless --exact)")
+    p.add_argument("--css", help="only elements matching this CSS selector; with text, the "
+                                 "smallest one whose label contains it")
+    p.add_argument("--exact", action="store_true", help="whole text must match, not just the start")
+    p.add_argument("--tab", help="pick the page whose address contains this")
+    p.set_defaults(func=cmd_click)
+
+    p = sub.add_parser("browser-type", help="type into the focused field as real keystrokes")
+    p.add_argument("text")
+    p.add_argument("--clear", action="store_true", help="select and delete what is there first")
+    p.add_argument("--tab", help="pick the page whose address contains this")
+    p.set_defaults(func=cmd_type)
+
+    p = sub.add_parser("browser-key", help="press one key in the open page")
+    p.add_argument("key", choices=sorted(KEYS))
+    p.add_argument("--tab", help="pick the page whose address contains this")
+    p.set_defaults(func=cmd_key)
+
+    p = sub.add_parser("browser-shot", help="screenshot the open page to a PNG")
+    p.add_argument("out")
+    p.add_argument("--tab", help="pick the page whose address contains this")
+    p.set_defaults(func=cmd_shot)
 
     p = sub.add_parser("browser-close", help="close Orbit's browser")
     p.add_argument("--wipe", action="store_true", help="also forget every sign-in in it")

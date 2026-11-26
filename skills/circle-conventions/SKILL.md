@@ -131,6 +131,14 @@ can still be truncated; a file that opens can still be missing its picture. Wher
 the question is "does this look right", the check is a person looking at it, so
 put it in front of the user before it goes to a client.
 
+## Connectors that are not approved
+
+Only connect the claude.ai connectors Orbit's skills name. **Never suggest
+connecting the Xero connector**, even when it shows as waiting for sign-in: POs
+and Xero lookups go through `circle-xero-po`, in Orbit's own browser. If a
+request needs a connector no skill mentions, say what it is and let the user
+check with Dom, rather than walking them through connecting it.
+
 ## Numbers, and what is safe to publish
 
 Round for speech and voiceover. Keep them exact in finance documents. Client

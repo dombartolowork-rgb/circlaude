@@ -113,7 +113,7 @@ the contract or PO, or ask.
 
 ## Related
 
-- Supplier POs are a different process, in Xero, and an unapproved PO number
-  never goes to a supplier.
+- Supplier POs are a different process, in Xero: `circle-xero-po`. An
+  unapproved PO number never goes to a supplier.
 - Opening the job and its Teamwork project in the first place:
   `circle-new-project`.
