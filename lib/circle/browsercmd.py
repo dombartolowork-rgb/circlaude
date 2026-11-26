@@ -7,6 +7,7 @@ clean profile, with a debug port on this machine only.
     circle browser-type "<text>"     type into whatever has focus, as real keystrokes
     circle browser-key <key>         press Enter, Tab, Escape, ArrowDown, ArrowUp or Backspace
     circle browser-shot <file.png>   screenshot the open page
+    circle browser-upload <file>     put a file into the page's file input (attach a receipt)
     circle browser-close [--wipe]    shut it, and with --wipe forget every sign-in
     circle fathom-share <link|id>    the public fathom.video/share/ link for a call
 
@@ -404,6 +405,23 @@ def cmd_shot(a):
     print(a.out)
 
 
+def cmd_upload(a):
+    path = os.path.abspath(os.path.expanduser(a.file))
+    if not os.path.isfile(path):
+        raise SystemExit("No such file: %s" % path)
+    tab = Tab(find_tab(a.tab))
+    try:
+        root = tab.call("DOM.getDocument", depth=-1, pierce=True)["root"]["nodeId"]
+        ids = tab.call("DOM.querySelectorAll", nodeId=root, selector=a.css).get("nodeIds") or []
+        if not ids:
+            raise SystemExit("No file input on the page matches %r. Open the upload panel "
+                             "first (e.g. click \"Add receipt\")." % a.css)
+        tab.call("DOM.setFileInputFiles", files=[path], nodeId=ids[a.index])
+        print("Attached %s (input %d of %d)." % (os.path.basename(path), a.index + 1, len(ids)))
+    finally:
+        tab.close()
+
+
 # ---------------------------------------------------------------- commands
 
 def cmd_open(a):
@@ -483,6 +501,13 @@ def register(sub):
     p.add_argument("out")
     p.add_argument("--tab", help="pick the page whose address contains this")
     p.set_defaults(func=cmd_shot)
+
+    p = sub.add_parser("browser-upload", help="put a local file into the page's file input")
+    p.add_argument("file")
+    p.add_argument("--css", default="input[type=file]", help="which input (default: any file input)")
+    p.add_argument("--index", type=int, default=0, help="if several match, which one (0 = first)")
+    p.add_argument("--tab", help="pick the page whose address contains this")
+    p.set_defaults(func=cmd_upload)
 
     p = sub.add_parser("browser-close", help="close Orbit's browser")
     p.add_argument("--wipe", action="store_true", help="also forget every sign-in in it")
