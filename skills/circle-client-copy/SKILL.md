@@ -164,13 +164,31 @@ change made, and every question still open. Open them for the user to read.
 
 Which file goes to the client:
 
-- **Normally a PDF.** Open Claude's copy, go to the client tab, and save that
-  one sheet as PDF (File > Save As > PDF, "Sheet" not "Workbook"). It is already
-  set to A4 portrait.
-- **When the client asked for Excel**, send the `Client Excel` file. It is built
-  from nothing instead of by deleting tabs, so no hidden sheet, rate calculator,
-  comment or link to another workbook travels with it. A budget "saved as" with
-  the other tabs deleted still carries those. The GL code column is left empty.
+- **Always an A4 portrait PDF. Never a spreadsheet.** The `Client Excel` file is
+  only the route to the PDF, and the record of what was sent. Two ways to make it:
+  - **No Excel to hand, or working for someone:** upload the `Client Excel` beside
+    the budget in the job's `02.Finance/Budgets` (named
+    `<code>_<job>_Client Copy_v1.xlsx`), then ask SharePoint to convert it:
+    `GET /drives/<drive>/root:<path>:/content?format=pdf`. It is one sheet,
+    already set to A4 portrait, so the PDF comes out as one clean page. Save the
+    PDF beside it too.
+  - **In Excel:** open Claude's copy, go to the client tab, and save that one
+    sheet as PDF (File > Save As > PDF, "Sheet" not "Workbook").
+- **Look at the PDF before it goes anywhere.** Render it (`qlmanage -t -s 1400`
+  on a Mac) and read it: the header carries the date, project and code, and
+  Account Manager. The build works those out from SUMMARY itself, because a budget
+  saved without recalculating carries stale header values (a blank Account
+  Manager, a date showing `#####`), but check anyway.
+- The `Client Excel` is built from nothing instead of by deleting tabs, so no
+  hidden sheet, rate calculator, comment or link to another workbook travels with
+  it. The GL code column is left empty.
+
+**The full budget always stays in the job folder.** Whatever goes to the client,
+the working budget with its IN and OUT costs sits in `02.Finance/Budgets`, with the
+client copy beside it, so client services or finance can trace how any figure was
+reached. When the account team checks a quote before it goes, show them the line
+figures (out and in), subtotal, insurance, fee and total, and link the full budget.
+A total on its own is not checkable.
 
 **Do not send, upload or attach either file without being asked**, and treat a
 save into a shared SharePoint folder as a send: confirm first, and add the files

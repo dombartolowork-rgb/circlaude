@@ -689,7 +689,16 @@ def value_row(book, client_cells, src, new, today):
         c, col = client_cells[ref], split_ref(ref)[0]
         v = c["v"]
         if c["f"] and "TODAY()" in c["f"].upper():
-            v = float(today)
+            # As text, not a serial: a date serial in the narrow header column shows as #####.
+            d = today_date(today)
+            v = "%d %s" % (d.day, d.strftime("%B %Y"))
+        elif c["f"] and c["f"].upper().startswith("CONCATENATE("):
+            # The header (project and code, Account Manager) is built from SUMMARY. Work it
+            # out from SUMMARY itself: a budget saved without recalculating carries a stale
+            # cached result here, often blank, and the client copy went out with no AM.
+            fresh = eval_concat(book, c["f"])
+            if fresh is not None:
+                v = fresh
         if isinstance(v, float):
             cells.append(Rows.cell("%s%d" % (col, new), c["s"], "num", v))
         elif v is not None and str(v) != "" and c["t"] != "e":
@@ -697,6 +706,35 @@ def value_row(book, client_cells, src, new, today):
         else:
             cells.append(Rows.cell("%s%d" % (col, new), c["s"]))
     return cells
+
+
+def today_date(today):
+    """`today` is passed around as an Excel serial; turn it back into a date."""
+    return datetime.date(1899, 12, 30) + datetime.timedelta(days=int(today))
+
+
+def eval_concat(book, formula):
+    """Evaluate CONCATENATE("text", Sheet!A1, ...) against the workbook's own cells.
+
+    Only literals and single-cell references are understood; anything else returns None
+    and the cached value is kept.
+    """
+    m = re.match(r'(?i)CONCATENATE\((.*)\)$', formula.strip())
+    if not m:
+        return None
+    out = []
+    for arg in re.findall(r'"[^"]*"|[^,]+', m.group(1)):
+        arg = arg.strip()
+        if arg.startswith('"'):
+            out.append(arg[1:-1])
+            continue
+        r = re.match(r"^'?([^'!]+)'?!\$?([A-Z]+)\$?(\d+)$", arg)
+        if not r or not book.sheet_path(r.group(1)):
+            return None
+        cell = book.cells(r.group(1)).get(r.group(2) + r.group(3))
+        v = cell["v"] if cell else None
+        out.append("" if v is None else num_text(v) if isinstance(v, float) else str(v))
+    return "".join(out)
 
 
 def excel_serial(day):

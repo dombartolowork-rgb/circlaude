@@ -53,6 +53,12 @@ Use `bodyType: "html"` with `<p>` per paragraph for anything longer than a line,
 or Outlook runs it together. The HTML allowlist is narrow: no `<span>`, images or
 blockquotes, and anything outside it is rejected rather than cleaned.
 
+**Style every paragraph and table cell yourself** (Arial 11pt, the house face),
+because unstyled HTML falls back to Outlook's default font with extra gaps, and
+the user will see the formatting is off. For a table of figures (a budget check),
+right-align the money columns, put a rule above the subtotal and total, and read
+the draft back to see how it renders before saying it is ready.
+
 Reply drafts keep the thread intact: the right subject, threading headers and the
 quoted original. **On a reply draft, pass your text as `body` when you create it.**
 `outlook_update_draft` with a body replaces everything, quoted history included.
