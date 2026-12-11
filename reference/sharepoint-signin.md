@@ -8,6 +8,9 @@ into text and drops sheets from big workbooks):
 - reading the Project Tracker for the next job code (`circle tracker`)
 - downloading Circle's brand template for a new deck (`circle deck-brand`)
 - downloading a budget for its client copy (`circle clientcopy-fetch`)
+- reading the Revenue Forecast (`circle forecast`, SLT only). It prints
+  `FORECAST: not-signed-in` instead of failing, so it is the one place where
+  declining the sign-in is fine: the skill carries on without it
 - saving a handover or a cut review to SharePoint (`handover-upload`,
   `vid-review` uploads)
 

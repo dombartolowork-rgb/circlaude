@@ -30,7 +30,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "lib"))
 
-from circle import (blendercmd, braindumpcmd, browsercmd, calcmd, statuscmd, claudeactivity, clientcopycmd, deckcmd, doccmd, graph, handovercmd, imagecmd, reviewcmd,  # noqa: E402
+from circle import (blendercmd, braindumpcmd, browsercmd, calcmd, statuscmd, claudeactivity, clientcopycmd, deckcmd, doccmd, forecastcmd, graph, handovercmd, imagecmd, reviewcmd,  # noqa: E402
                     teamwork, trackercmd, videocmd, vimeocmd, wacmd, ytcmd)
 
 
@@ -83,6 +83,7 @@ def main():
     sub.add_parser("whoami", help="show Microsoft and Teamwork identity and scopes").set_defaults(func=cmd_whoami)
 
     trackercmd.register(sub)
+    forecastcmd.register(sub)
     teamwork.register(sub)
     handovercmd.register(sub)
     braindumpcmd.register(sub)

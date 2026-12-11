@@ -135,7 +135,8 @@ put it in front of the user before it goes to a client.
 
 Only connect the claude.ai connectors Orbit's skills name. **Never suggest
 connecting the Xero connector**, even when it shows as waiting for sign-in: POs
-and Xero lookups go through `circle-xero-po`, in Orbit's own browser. If a
+and Xero lookups go through `circle-xero-po` (and unpaid client invoices through
+`circle-xero-receivables`), in Orbit's own browser. If a
 request needs a connector no skill mentions, say what it is and let the user
 check with Dom, rather than walking them through connecting it.
 
