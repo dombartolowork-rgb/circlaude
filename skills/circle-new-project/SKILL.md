@@ -109,6 +109,26 @@ setting. Check `twprojects-list_project_templates` first if
 replaced. Other templates exist (Content Specific, Response to Brief, Deliveries,
 Training) but PROJECT TEMPLATE is the one to use unless the user names another.
 
+A blank project cannot have a project template applied afterwards: it has to
+be rebuilt by hand, and the forms set up in the template never come across. So
+there is no blank fallback, ever.
+
+**If the Teamwork connector is not available, do not create it any other way**
+(no plain `POST /projects.json`). Ask the user to add it in Teamwork via
+Add project > From template > PROJECT TEMPLATE, then carry on from the
+SharePoint step.
+
+**Check it before saying it is done:**
+
+1. `twprojects-get_project`: the company is the client (not Circle's own,
+   118214) and the category is 24893 (Campaign Library). Fix either with
+   `twprojects-update_project`.
+2. `twprojects-list_tasklists`: it has the template's tasklists, including
+   **Forms Received**. If it has none, say plainly that the clone did not take
+   and stop: do not patch it up by adding tasks.
+3. Forms cannot be listed through the connector, so ask the user to open the
+   project's **Forms** tab and check the template's forms are there.
+
 Then confirm it resolves (`twprojects-list_projects` with `search_term` = the
 code) before anyone logs time against it, and tell the user the two things the
 template asks of whoever opens the job:

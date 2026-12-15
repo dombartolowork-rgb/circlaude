@@ -130,6 +130,10 @@ business development.
 
 ## Companies and categories (for creating projects)
 
+Projects are always created from **PROJECT TEMPLATE (360449)** with the
+connector's `twprojects-clone_project` (`new_from_template: true`) and the
+client's `company_id`, never blank. See the `circle-new-project` skill.
+
 Company **118392 = CCEP**, category **24893 = Campaign Library**. Also 118389
 Costa Coffee, 118623 Costa Express, 118624 Costa RTD. Only create projects for
 clients whose account you actually work on. If a code belongs to another team's client, ask where to book the time instead.

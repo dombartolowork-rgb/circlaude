@@ -10,8 +10,10 @@ Order is not optional:
    pre-numbered row with an empty description. That is the real job code.
    Confirm it with the user before creating anything.
 2. Create the Teamwork project named `<CODE> - <Job Name>` **from PROJECT
-   TEMPLATE (360449)**, never blank, then remind them to add the code to the
-   milestone and hold the kick-off call.
+   TEMPLATE (360449)** with the client's company, never blank. Check it has
+   the template's tasklists, including Forms Received, and ask the user to check
+   the Forms tab. Then remind them to add the code to the milestone and hold the
+   kick-off call.
 3. Copy the SharePoint `_NEW_Project_Folder_Template` to `<CODE> - <Job Name>`.
 4. Fill in the tracker row.
 5. Say plainly that Xero and the resource schedule are still manual.
