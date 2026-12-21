@@ -24,7 +24,8 @@ under whichever fits best:
 3. **Email and diary** - what you owe a reply on, drafting replies, morning
    brief, planning your day, loose ends, booking meetings
 4. **Timesheets and money** - timesheets, billing a client, raising supplier POs in
-   Xero, what clients still owe, Pleo expenses, client copies of budgets
+   Xero, mileage claims in Xero, what clients still owe, Pleo expenses, client
+   copies of budgets
 5. **Jobs and files** - opening a new job, the weekly status deck, leave
    handovers, brain dumps from a call, client transfer links and zips
 6. **Video and 3D** - YouTube clips, quick edits, checking a cut against
